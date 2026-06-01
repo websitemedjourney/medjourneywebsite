@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import configData from "@/public/youtube.json";
-import { YoutubeData } from "@/app/types";
+import {
+  YoutubeData,
+  YoutubeSearchResponse,
+  YoutubeVideoItem,
+} from "@/app/types";
+import Image from "next/image";
 
 const YoutubeSection = () => {
   const [data, setData] = useState<YoutubeData | null>(null);
@@ -31,7 +36,7 @@ const YoutubeSection = () => {
         }
 
         const ytRes = await fetch(
-          `https://www.googleapis.com/youtube/v3/search?key=${apiKey}&channelId=${channelId}&part=snippet,id&order=date&maxResults=5&type=video`,
+          `https://www.googleapis.com/youtube/v3/search?key=${apiKey}&channelId=${channelId}&part=snippet,id&order=date&maxResults=100&type=video`,
         );
 
         if (!ytRes.ok) {
@@ -40,10 +45,14 @@ const YoutubeSection = () => {
           return;
         }
 
-        const searchData = await ytRes.json();
+        const searchData = (await ytRes.json()) as YoutubeSearchResponse;
+        const filteredData = searchData.items.filter(
+          (video: YoutubeVideoItem) => video.snippet.description !== "",
+        );
+        const latestFive = filteredData.slice(0, 5);
 
-        if (searchData.items && searchData.items.length > 0) {
-          const videos = searchData.items.map((video: any) => {
+        if (latestFive && latestFive.length > 0) {
+          const videos = latestFive.map((video: YoutubeVideoItem) => {
             const thumbnail =
               video.snippet?.thumbnails?.high?.url ||
               video.snippet?.thumbnails?.medium?.url ||
@@ -110,7 +119,9 @@ const YoutubeSection = () => {
           {/* Main Large Video */}
           <div className="flex flex-col gap-3">
             <div className="px-2 text-center">
-              <h3 className="text-2xl font-bold theme-text-primary">{mainVideo.title}</h3>
+              <h3 className="text-2xl font-bold theme-text-primary">
+                {mainVideo.title}
+              </h3>
             </div>
             <div className="relative rounded-3xl overflow-hidden shadow-2xl aspect-video bg-black w-full">
               {playingVideo === mainVideo.id ? (
@@ -127,9 +138,11 @@ const YoutubeSection = () => {
                   className="group block w-full h-full relative"
                   aria-label={`Play ${mainVideo.title}`}
                 >
-                  <img
+                  <Image
                     src={mainVideo.thumbnail}
                     alt={mainVideo.title}
+                    width={1280}
+                    height={720}
                     loading="lazy"
                     className="w-full h-full object-cover"
                   />
@@ -148,7 +161,10 @@ const YoutubeSection = () => {
           {otherVideos.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {otherVideos.map((v) => (
-                <div key={v.id} className="flex flex-col gap-3 group cursor-pointer">
+                <div
+                  key={v.id}
+                  className="flex flex-col gap-3 group cursor-pointer"
+                >
                   <div className="relative rounded-xl overflow-hidden shadow-lg aspect-video bg-black w-full">
                     {playingVideo === v.id ? (
                       <iframe
@@ -164,10 +180,12 @@ const YoutubeSection = () => {
                         className="block w-full h-full relative"
                         aria-label={`Play ${v.title}`}
                       >
-                        <img
+                        <Image
                           src={v.thumbnail}
                           alt={v.title}
                           loading="lazy"
+                          width={480}
+                          height={360}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
@@ -189,7 +207,7 @@ const YoutubeSection = () => {
 
           <div className="mt-8 text-center">
             <a
-              href={"https://www.youtube.com/@medjourneywebsite"}
+              href={`https://www.youtube.com/${data.channelName}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full font-semibold text-white transition-transform hover:scale-105 active:scale-95 shadow-lg"

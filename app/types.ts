@@ -77,3 +77,28 @@ export type YoutubeData = {
   channelName?: string;
   videos: { id: string; title: string; thumbnail: string }[];
 };
+
+export interface YoutubeVideoItem {
+  id: {
+    videoId: string;
+  };
+  snippet: {
+    title: string;
+    description: string;
+    thumbnails: {
+      default?: {
+        url: string;
+      };
+      medium?: {
+        url: string;
+      };
+      high?: {
+        url: string;
+      };
+    };
+  };
+}
+
+export interface YoutubeSearchResponse {
+  items: YoutubeVideoItem[];
+}
